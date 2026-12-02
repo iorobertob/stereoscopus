@@ -84,6 +84,12 @@ dl.kv.side{margin-bottom:24px}
 .partners a{display:flex;align-items:center;min-height:var(--tap)}
 .partners img{display:block;max-height:40px;max-width:130px;width:auto;height:auto}
 .partners img.svg{width:calc(40px * var(--r, 3))} /* an SVG often has no size of its own, only proportions (--r) */
+/* linked logos react: a small lift and a line drawn underneath */
+.partners a{position:relative;text-decoration:none;transition:transform .25s ease}
+.partners a::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:1px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .25s ease}
+.partners a:focus-visible,.partners a:active{transform:translateY(-3px)}
+.partners a:focus-visible::after,.partners a:active::after{transform:none}
+@media (hover:hover){.partners a:hover{transform:translateY(-3px)} .partners a:hover::after{transform:none}}
 
 /* prose */
 .prose{max-width:74ch;font-size:15.5px;line-height:1.65}
@@ -256,7 +262,7 @@ form.inline{display:inline}
   .hero img{height:min(66vh,760px)}
   .sonify{justify-self:auto;font-size:12px;min-height:0}
   dl.kv{font-size:12.5px}
-  .partners a{display:inline;min-height:0}
+  .partners a{display:block;min-height:0}
   .prose{font-size:14.5px;line-height:1.7} .prose.small{font-size:13px}
   .day-block .code{width:64px}
   .ev-time{font-size:13px}
@@ -289,4 +295,4 @@ form.inline{display:inline}
   input[type=checkbox]{width:auto;height:auto}
   .btn{font-size:13px;min-height:0;padding:8px 16px}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important} .partners a{transform:none!important}}

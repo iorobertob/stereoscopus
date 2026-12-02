@@ -229,6 +229,11 @@ def archive():
     return render_template("public/archive.html", ed=current_edition(), ed_nav=[], rows=rows, site_level=True)
 
 
+@bp.route("/favicon.ico")
+def favicon():
+    return current_app.send_static_file("icons/favicon.ico")
+
+
 @bp.route("/media/<int:mid>")
 def media_file(mid):
     m = get_media(mid) or abort(404)

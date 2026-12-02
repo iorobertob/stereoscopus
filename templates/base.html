@@ -6,6 +6,7 @@
 {% set site = setting('site_name', 'Stereoscopus') %}
 <title>{% block title %}{{ site }}{% endblock %}</title>
 <meta name="description" content="{% block description %}{{ setting('site_tagline', '') }}{% endblock %}">
+{% include '_icons.html' %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
 {% set hero = get_media(ed.hero_media_id) if ed else None %}
 <style>:root{--accent: {{ (ed.accent if ed and ed.accent else '#9a5b13') }};}

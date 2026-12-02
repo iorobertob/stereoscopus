@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}admin{% endblock %} · {{ setting('site_name','Stereoscopus') }}</title>
+{% include '_icons.html' %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
 <meta name="csrf" content="{{ csrf_token() }}">
