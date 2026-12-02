@@ -19,7 +19,7 @@
   <label>start from<select name="copy_from"><option value="">blank</option>{% for e in editions %}<option value="{{ e.id }}" {{ 'selected' if e.id == last.id }}>{{ e.year }} {{ e.numeral }}</option>{% endfor %}</select><small>Venue, city and accent colour are always carried over from this edition.</small></label>
   <label class="check"><input type="checkbox" name="copy_pages" checked> copy its pages as unpublished drafts (texts to rewrite)</label>
   <label class="check"><input type="checkbox" name="copy_team" checked> copy its team / credits</label>
-  <label class="check"><input type="checkbox" name="copy_credits" checked> copy its credits text, partners and funders</label>
+  <label class="check"><input type="checkbox" name="copy_credits" checked> copy its credits text, organizers, partners and sponsors</label>
   {% endif %}
   <div class="actions"><button class="btn">create draft edition →</button></div>
 </form>

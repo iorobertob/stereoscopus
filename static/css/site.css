@@ -83,6 +83,7 @@ dl.kv.side{margin-bottom:24px}
 .partners ul{list-style:none;display:flex;flex-wrap:wrap;gap:28px 36px;align-items:center;margin:18px 0 0;padding:0}
 .partners a{display:flex;align-items:center;min-height:var(--tap)}
 .partners img{display:block;max-height:40px;max-width:130px;width:auto;height:auto}
+.partners img.svg{width:calc(40px * var(--r, 3))} /* an SVG often has no size of its own, only proportions (--r) */
 
 /* prose */
 .prose{max-width:74ch;font-size:15.5px;line-height:1.65}

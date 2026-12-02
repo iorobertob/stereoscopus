@@ -30,13 +30,13 @@ To move an existing site to a server, copy its `instance/` folder there over a s
 | **Programme** | admin → programme | Talks, concerts, walks, opening… with date, time, participants. |
 | **People** | admin → people | Shared across all editions, so a returning artist keeps one profile with their full history. Contact & notes fields are private. |
 | **Pages & texts** | admin → pages | Per-edition pages, or festival-wide pages (e.g. *About*) shown in every edition. |
-| **Media** | admin → media / documentation | Images, video, audio, PDFs, external links (YouTube/Vimeo embed). Each file is an **asset** (promo, plans, proposals) or **documentation** (post-facto photos, recordings) and **public** or **private**. Attach any file to any work, event, person, page or edition. |
+| **Media** | admin → media / documentation | Images (also SVG), video, audio, PDFs, external links (YouTube/Vimeo embed). Each file is an **asset** (promo, plans, proposals) or **documentation** (post-facto photos, recordings) and **public** or **private**. Attach any file to any work, event, person, page or edition. |
 | **Users** | admin → users | Admins manage everything incl. users & editions; editors edit content. |
 
 Every text box is a visual editor. **image / media** inserts a file from the library or uploads a new one; click a picture in the text to set its size (XS, S, M, L, full, wide), link it, move it or remove it. XS and S pictures sit side by side, which suits logos.
 Texts are stored as Markdown (button **markdown** shows the source); pictures are stored as `[[media:12 s link=https://…]]`.
 
-**Partners and funders**: admin → edition → *partners and funders*. Each has a type (partner / financed by), name, website and logo, and appears under the credits with the logo linking to the website.
+**Organizers, partners and sponsors**: admin → edition → *organizers, partners and sponsors*. Each has a type (organizer / partner / sponsor), name, website and logo, and appears under the credits with the logo linking to the website.
 
 ## Every year
 

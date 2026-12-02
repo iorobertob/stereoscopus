@@ -31,16 +31,16 @@
   <div class="k">// credits</div>
   <div>
     {% if ed.credits_md %}<div class="prose small">{{ ed.credits_md|md }}</div>{% endif %}
-    {% for role, label in [('partner', 'partners'), ('funder', 'financed by')] %}
+    {% for role, label in PARTNER_ROLES.items() %}
       {% set group = partners|selectattr('role', 'equalto', role)|list %}
       {% if group %}
       <div class="partners">
-        <div class="k">{{ label }}</div>
+        <div class="k">{{ label[2] if group|length > 1 else label[1] }}</div>
         <ul>
         {% for p in group %}
           {% set logo = get_media(p.logo_media_id) %}
           {% set show = logo and (logo.public or user) %}
-          <li>{% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener">{% endif %}{% if show %}<img src="{{ media_url(logo, 400) }}" alt="{{ p.name or logo.title }}">{% else %}{{ p.name }}{% endif %}{% if p.url %}</a>{% endif %}</li>
+          <li>{% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener">{% endif %}{% if show %}<img src="{{ media_url(logo, 400) }}" alt="{{ p.name or logo.title }}"{% if logo.filename.lower().endswith('.svg') %} class="svg"{% if logo.width %} style="--r:{{ (logo.width / logo.height)|round(3) }}"{% endif %}{% endif %}>{% else %}{{ p.name }}{% endif %}{% if p.url %}</a>{% endif %}</li>
         {% endfor %}
         </ul>
       </div>

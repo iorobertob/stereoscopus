@@ -180,11 +180,11 @@ CREATE TABLE IF NOT EXISTS media_links (
 );
 CREATE INDEX IF NOT EXISTS media_links_target ON media_links (target_type, target_id);
 
--- Partners and funders of an edition, shown with linked logos in its credits. role: partner | funder
+-- Organizers, partners and sponsors of an edition, shown with linked logos in its credits. role: see PARTNER_ROLES in core.py
 CREATE TABLE IF NOT EXISTS partners (
   id            INTEGER PRIMARY KEY,
   edition_id    INTEGER NOT NULL REFERENCES editions(id) ON DELETE CASCADE,
-  role          TEXT NOT NULL DEFAULT 'partner' CHECK (role IN ('partner','funder')),
+  role          TEXT NOT NULL DEFAULT 'partner',
   name          TEXT NOT NULL DEFAULT '',
   url           TEXT NOT NULL DEFAULT '',
   logo_media_id INTEGER REFERENCES media(id) ON DELETE SET NULL,

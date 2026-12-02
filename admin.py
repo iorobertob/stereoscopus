@@ -11,8 +11,8 @@ from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, r
                    send_file, session, url_for)
 from werkzeug.security import generate_password_hash
 
-from core import (admin_required, clean_url, delete_media_files, editor_html, ex, get_media, human_size, kind_for, link_media,
-                  linked_media, log, login_required, media_url, partners_for, people_for, q, save_upload, slugify,
+from core import (PARTNER_ROLES, admin_required, clean_url, delete_media_files, editor_html, ex, get_media, human_size, kind_for, link_media,
+                  linked_media, log, login_required, media_url, partners_for, people_for, q, replace_media_file, save_upload, slugify,
                   unique_slug)
 
 bp = Blueprint("admin", __name__)
@@ -490,10 +490,7 @@ def media_edit(mid):
             link_media(mid, tt, int(tid))
         rep = request.files.get("replace")
         if rep and rep.filename and kind_for(rep.filename) == m["kind"]:
-            delete_media_files(m)
-            path = os.path.join(current_app.config["UPLOAD_FOLDER"], m["filename"])
-            rep.save(path)
-            ex("UPDATE media SET size=?, original_name=? WHERE id=?", (os.path.getsize(path), rep.filename, mid))
+            replace_media_file(m, rep)
         log("edited media", m["title"] or m["original_name"])
         flash("Saved.")
         return redirect(url_for("admin.media_edit", mid=mid))
@@ -599,7 +596,7 @@ def edition_edit(eid):
         for i, (pid, role) in enumerate(zip(request.form.getlist("team_person"), request.form.getlist("team_role"))):
             if pid.isdigit():
                 ex("INSERT INTO edition_people (edition_id, person_id, role, sort) VALUES (?,?,?,?)", (eid, int(pid), role.strip(), i))
-        # partners and funders
+        # organizers, partners and sponsors
         if request.form.get("partners_form"):
             ex("DELETE FROM partners WHERE edition_id=?", (eid,))
             rows = zip(*(request.form.getlist("partner_" + k) for k in ("role", "name", "url", "logo")))
@@ -609,7 +606,7 @@ def edition_edit(eid):
                     if url.strip() and not clean_url(url):
                         flash(f"The website of {name.strip() or 'a partner'} is not a valid address and was not saved.")
                     ex("INSERT INTO partners (edition_id, role, name, url, logo_media_id, sort) VALUES (?,?,?,?,?,?)",
-                       (eid, "funder" if role == "funder" else "partner", name.strip(), clean_url(url), logo, i))
+                       (eid, role if role in PARTNER_ROLES else "partner", name.strip(), clean_url(url), logo, i))
         log("saved edition", str(data["year"]))
         flash("Saved.")
         return redirect(url_for("admin.edition_edit", eid=eid))

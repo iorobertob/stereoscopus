@@ -132,7 +132,7 @@
       msg.textContent = show.length ? '' : 'Nothing here yet. Upload a file to use it.';
     };
     search.value = ''; search.oninput = draw; grid.replaceChildren(); msg.textContent = 'loading';
-    file.value = ''; file.accept = imagesOnly ? 'image/*' : '';
+    file.value = ''; file.accept = imagesOnly ? 'image/*,.svg' : '';
     file.onchange = async () => {
       if (!file.files[0]) return;
       msg.textContent = 'uploading ' + file.files[0].name;

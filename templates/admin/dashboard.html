@@ -11,7 +11,7 @@
 {% else %}
 <div class="tiles">
   <a href="{{ url_for('admin.edition_edit', eid=aed.id) }}"><b>✎</b>edition texts</a>
-  <a href="{{ url_for('admin.edition_edit', eid=aed.id) }}#partners"><b>{{ stats.partners }}</b>partners &amp; funders</a>
+  <a href="{{ url_for('admin.edition_edit', eid=aed.id) }}#partners"><b>{{ stats.partners }}</b>organizers, partners &amp; sponsors</a>
   <a href="{{ url_for('admin.entity_list', kind='works') }}"><b>{{ stats.works }}</b>works</a>
   <a href="{{ url_for('admin.entity_list', kind='events') }}"><b>{{ stats.events }}</b>events</a>
   <a href="{{ url_for('admin.entity_list', kind='people') }}"><b>{{ stats.people }}</b>people (all editions)</a>

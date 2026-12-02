@@ -201,11 +201,50 @@ def check_csrf():
 
 # ----------------------------------------------------------------------- media
 
-IMAGE_EXT = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".tif", ".tiff", ".bmp"}
+IMAGE_EXT = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".tif", ".tiff", ".bmp", ".svg"}
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".webm", ".ogv"}
 AUDIO_EXT = {".mp3", ".wav", ".aif", ".aiff", ".flac", ".ogg", ".m4a", ".aac", ".opus"}
 DOC_EXT = {".pdf", ".doc", ".docx", ".txt", ".md", ".rtf", ".odt", ".pages", ".xlsx", ".csv", ".zip"}
 THUMB_WIDTHS = (400, 800, 1600, 2400)
+
+
+def is_svg(filename):
+    return (filename or "").lower().endswith(".svg")
+
+
+def mime_for(filename):
+    return "image/svg+xml" if is_svg(filename) else mimetypes.guess_type(filename)[0] or "application/octet-stream"
+
+
+def svg_size(path):
+    """Proportions of an SVG from its viewBox (or width / height), as if it were 1600px wide. Read as plain text, never parsed as XML."""
+    with open(path, encoding="utf-8", errors="ignore") as fh:
+        tag = re.search(r"<(?:\w+:)?svg\b[^>]*>", fh.read(200_000))
+    if not tag:
+        return None, None
+    num = r"\s*([\d.]+(?:e[+-]?\d+)?)"
+    box = re.search(r"""\sviewBox\s*=\s*["']\s*[-+\d.e]+[\s,]+[-+\d.e]+[\s,]+([\d.e+-]+)[\s,]+([\d.e+-]+)""", tag[0])
+    if box:
+        size = box.groups()
+    else:
+        size = [m and m[1] for m in (re.search(rf"""\s{k}\s*=\s*["']{num}(?!\s*%|[\d.])""", tag[0]) for k in ("width", "height"))]
+    try:
+        w, h = float(size[0]), float(size[1])
+        return (1600, max(1, round(1600 * h / w))) if w > 0 and h > 0 else (None, None)
+    except (TypeError, ValueError, OverflowError):
+        return None, None
+
+
+def image_size(path):
+    if is_svg(path):
+        return svg_size(path)
+    if Image is None:
+        return None, None
+    try:
+        with Image.open(path) as im:
+            return ImageOps.exif_transpose(im).size
+    except Exception:
+        return None, None
 
 
 def kind_for(filename):
@@ -239,15 +278,8 @@ def _store(src_name, writer, edition_id, **meta):
     path = os.path.join(upload_dir(), rel)
     writer(path)
     kind = kind_for(src_name)
-    width = height = None
-    if kind == "image" and Image is not None:
-        try:
-            with Image.open(path) as im:
-                im = ImageOps.exif_transpose(im)
-                width, height = im.size
-        except Exception:
-            pass
-    mime = mimetypes.guess_type(src_name)[0] or "application/octet-stream"
+    width, height = image_size(path) if kind == "image" else (None, None)
+    mime = mime_for(src_name)
     uid = g.user["id"] if g.get("user") else None
     return ex(
         """INSERT INTO media (edition_id, filename, original_name, mime, kind, size, width, height,
@@ -267,6 +299,26 @@ def save_upload(file_storage, edition_id, **meta):
 def import_file(path, edition_id, **meta):
     import shutil
     return _store(os.path.basename(path), lambda dst: shutil.copyfile(path, dst), edition_id, **meta)
+
+
+def replace_media_file(m, file_storage):
+    """Swap the file of a media record; the new one may be another format (PNG to SVG)."""
+    name = os.path.basename(file_storage.filename)
+    rel = f"{os.path.dirname(m['filename'])}/{uuid.uuid4().hex[:8]}-{_safe_name(name)}"
+    path = os.path.join(upload_dir(), rel)
+    file_storage.save(path)
+    delete_media_files(m)
+    width, height = image_size(path) if m["kind"] == "image" else (None, None)
+    ex("UPDATE media SET filename=?, original_name=?, mime=?, size=?, width=?, height=? WHERE id=?",
+       (rel, name, mime_for(name), os.path.getsize(path), width, height, m["id"]))
+
+
+def upgrade_svgs():
+    """SVGs uploaded before they counted as images were stored as 'other'."""
+    for m in q("SELECT id, filename FROM media WHERE kind='other' AND lower(filename) LIKE '%.svg'"):
+        path = os.path.join(upload_dir(), m["filename"])
+        width, height = svg_size(path) if os.path.exists(path) else (None, None)
+        ex("UPDATE media SET kind='image', mime='image/svg+xml', width=?, height=? WHERE id=?", (width, height, m["id"]))
 
 
 def delete_media_files(m):
@@ -311,14 +363,14 @@ def media_url(m, w=None):
         return ""
     if m["kind"] == "link":
         return m["external_url"]
-    if w and m["kind"] == "image":
+    if w and m["kind"] == "image" and not is_svg(m["filename"]):  # an SVG is sharp at any size
         return url_for("public.media_file", mid=m["id"], w=w)
     return url_for("public.media_file", mid=m["id"])
 
 
 def media_srcset(m):
     """Resized versions of an image for srcset, so phones don't load desktop files."""
-    if m["kind"] != "image" or not m["width"]:
+    if m["kind"] != "image" or not m["width"] or is_svg(m["filename"]):
         return ""
     out = []
     for w in THUMB_WIDTHS:
@@ -401,6 +453,37 @@ def people_for(table, key, obj_id):
             WHERE x.{key}=? ORDER BY x.sort, p.sort_name, p.name""",
         (obj_id,),
     )
+
+
+# role: (name in the admin, heading for one, heading for several), in the order shown on the site
+PARTNER_ROLES = {
+    "organizer": ("organizer", "organizer", "organizers"),
+    "partner": ("partner", "partners", "partners"),
+    "funder": ("sponsor", "sponsor", "sponsors"),
+}
+
+
+def upgrade_partners():
+    """Databases from before 'organizer' only accept partner | funder: rebuild the table without that check."""
+    row = q("SELECT sql FROM sqlite_master WHERE type='table' AND name='partners'", one=True)
+    if not row or "CHECK" not in row["sql"]:
+        return
+    get_db().executescript("""
+        BEGIN IMMEDIATE;
+        CREATE TABLE partners_new (
+          id            INTEGER PRIMARY KEY,
+          edition_id    INTEGER NOT NULL REFERENCES editions(id) ON DELETE CASCADE,
+          role          TEXT NOT NULL DEFAULT 'partner',
+          name          TEXT NOT NULL DEFAULT '',
+          url           TEXT NOT NULL DEFAULT '',
+          logo_media_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
+          sort          INTEGER NOT NULL DEFAULT 0
+        );
+        INSERT INTO partners_new (id, edition_id, role, name, url, logo_media_id, sort)
+          SELECT id, edition_id, role, name, url, logo_media_id, sort FROM partners;
+        DROP TABLE partners;
+        ALTER TABLE partners_new RENAME TO partners;
+        COMMIT;""")
 
 
 def partners_for(edition_id):

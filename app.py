@@ -64,6 +64,8 @@ def create_app():
     if os.path.exists(app.config["DATABASE"]):
         with app.app_context(), open(os.path.join(BASE, "schema.sql")) as fh:
             core.get_db().executescript(fh.read())
+            core.upgrade_partners()
+            core.upgrade_svgs()
 
     @app.before_request
     def _before():
@@ -80,7 +82,7 @@ def create_app():
     )
     app.jinja_env.globals.update(
         csrf_token=core.csrf_token, media_url=core.media_url, media_srcset=core.media_srcset, get_media=core.get_media,
-        setting=core.setting, editor_html=core.editor_html, MEDIA_SIZES=core.MEDIA_SIZES, embed_url=core.embed_url, names=core.names,
+        setting=core.setting, editor_html=core.editor_html, MEDIA_SIZES=core.MEDIA_SIZES, PARTNER_ROLES=core.PARTNER_ROLES, embed_url=core.embed_url, names=core.names,
     )
 
     @app.context_processor

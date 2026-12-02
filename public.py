@@ -7,7 +7,7 @@ from flask import (Blueprint, abort, current_app, flash, g, redirect, render_tem
 from werkzeug.security import check_password_hash
 
 from core import (can_see_media, current_edition, ex, get_media, linked_media, partners_for, people_for, q,
-                  thumb_path, visible_edition, THUMB_WIDTHS)
+                  is_svg, thumb_path, visible_edition, THUMB_WIDTHS)
 
 bp = Blueprint("public", __name__)
 
@@ -237,15 +237,20 @@ def media_file(mid):
     if m["kind"] == "link":
         return redirect(m["external_url"])
     w = request.args.get("w", type=int)
-    if w and m["kind"] == "image":
+    if w and m["kind"] == "image" and not is_svg(m["filename"]):
         w = min((x for x in THUMB_WIDTHS if x >= w), default=THUMB_WIDTHS[-1])
         path = thumb_path(m, w)
         return send_file(path, mimetype="image/jpeg", max_age=60 * 60 * 24 * 30)
     path = os.path.join(current_app.config["UPLOAD_FOLDER"], m["filename"])
     if not os.path.exists(path):
         abort(404)
-    return send_file(path, mimetype=m["mime"], conditional=True, max_age=60 * 60 * 24,
+    resp = send_file(path, mimetype=m["mime"], conditional=True, max_age=60 * 60 * 24,
                      as_attachment=request.args.get("dl") == "1", download_name=m["original_name"])
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    if is_svg(m["filename"]):  # an SVG can contain scripts: never let them run when it is opened directly
+        resp.headers["Content-Security-Policy"] = ("default-src 'none'; style-src 'unsafe-inline'; img-src data:; "
+                                                   "font-src data:; sandbox")
+    return resp
 
 
 # ------------------------------------------------------------------- auth

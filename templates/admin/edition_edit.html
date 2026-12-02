@@ -5,7 +5,7 @@
 {% macro partner_row(p=None) -%}
 {% set logo = get_media(p.logo_media_id) if p else None %}
 <div class="partner">
-  <select name="partner_role" aria-label="type"><option value="partner">partner</option><option value="funder" {{ 'selected' if p and p.role == 'funder' }}>financed by</option></select>
+  <select name="partner_role" aria-label="type">{% for r, l in PARTNER_ROLES.items() %}<option value="{{ r }}" {{ 'selected' if r == (p.role if p else 'partner') }}>{{ l[0] }}</option>{% endfor %}</select>
   <input type="text" name="partner_name" value="{{ p.name if p }}" placeholder="name" aria-label="name">
   <input type="text" name="partner_url" value="{{ p.url if p }}" placeholder="website, e.g. arka.lt" aria-label="website">
   <input type="hidden" name="partner_logo" value="{{ logo.id if logo }}">
@@ -42,13 +42,13 @@
   {{ md('intro_md', 'Introduction / presentation text', 'Shown on the edition homepage.') }}
   {{ md('curatorial_md', 'Curatorial text', 'Longer concept text.', 16) }}
   {{ md('documentation_md', 'Documentation text (post-facto)', 'How the edition went: an essay, notes, numbers. Shown on the documentation page.') }}
-  {{ md('credits_md', 'Credits', 'Organisers, curators, thanks. Partners and funders with logos go in the list below.', 6) }}
+  {{ md('credits_md', 'Credits', 'Organisers, curators, thanks. Organizers, partners and sponsors with logos go in the list below.', 6) }}
 
-  <div class="field" id="partners"><span class="lbl">partners and funders</span>
-    <small>Shown under the credits on the edition homepage, grouped as “partners” and “financed by”. The logo, or the name if there is no logo, links to the website.</small>
+  <div class="field" id="partners"><span class="lbl">organizers, partners and sponsors</span>
+    <small>Shown under the credits on the edition homepage, grouped as “organizers”, “partners” and “sponsors”. The logo, or the name if there is no logo, links to the website.</small>
     <input type="hidden" name="partners_form" value="1">
     <div id="partner-rows">{% for p in partners %}{{ partner_row(p) }}{% endfor %}</div>
-    <button type="button" class="mini" id="addpartner">+ add partner or funder</button>
+    <button type="button" class="mini" id="addpartner">+ add organizer, partner or sponsor</button>
   </div>
 
   <div class="field"><span class="lbl">team (shown on the participants page)</span>
