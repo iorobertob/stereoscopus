@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import gallery %}
+{% block title %}Documentation — {{ setting('site_name','Stereoscopus') }} {{ ed.numeral }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div class="k">// {{ ed.year }} / documentation</div>
+  <h1>Documentation</h1>
+  <p class="mute">Photographs, recordings and notes from {{ setting('site_name','Stereoscopus') }} {{ ed.numeral }}{% if ed.dates_label %}, {{ ed.dates_label }}{% endif %}.</p>
+</div>
+{% if ed.documentation_md %}
+<section class="grid text-block"><div class="k">// notes</div><div class="prose">{{ ed.documentation_md|md }}</div></section>
+{% endif %}
+{% for key, items in groups %}
+<section class="grid doc-section">
+  <div class="k">
+    {% if key[0] == 'edition' %}// general
+    {% elif key[0] == 'work' %}// work<br><a href="{{ url_for('public.work', year=ed.year, slug=key[2]) }}">{{ key[1] }}</a>
+    {% else %}// event<br><a href="{{ url_for('public.event', year=ed.year, slug=key[2]) }}">{{ key[1] }}</a>{% endif %}
+  </div>
+  <div>{{ gallery(items) }}</div>
+</section>
+{% else %}
+{% if not ed.documentation_md %}
+<section class="grid"><div class="k">// pending</div><p class="mute">Documentation of this edition — photographs, recordings and videos of the works and events — will be published here after the festival.</p></section>
+{% endif %}
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge %}
+{% block title %}Exhibition — {{ setting('site_name','Stereoscopus') }} {{ ed.numeral }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div class="k">// {{ ed.year }} / exhibition</div>
+  <h1>Exhibition</h1>
+  {% if ed.dates_label %}<p class="mute">{{ ed.dates_label }}{% if ed.venue %} · {{ ed.venue }}{% endif %}</p>{% endif %}
+</div>
+<section class="grid">
+  <div>
+    {% if plan %}
+      <div class="k">// floor plan</div>
+      <a href="{{ media_url(plan) }}" class="lb plan" data-cap="{{ plan.caption|md_inline|striptags or plan.title }}"><img src="{{ media_url(plan, 800) }}" alt="floor plan"></a>
+    {% endif %}
+  </div>
+  <div class="works">
+  {% for w in works %}
+    {% set cover = get_media(w.cover_media_id) %}
+    <article class="work-row">
+      <div class="code big-code">{{ w.room }}</div>
+      <div>
+        <h2><a href="{{ url_for('public.work', year=ed.year, slug=w.slug) }}">{{ w.title }}</a> {% if w.title_note %}<span class="mute small">{{ w.title_note }}</span>{% endif %} {{ badge(w) }}</h2>
+        <div class="by">{% for p in w.people %}<a href="{{ url_for('public.person', slug=p.slug) }}">{{ p.name }}</a>{% if p.country %} <span class="cc">{{ p.country }}</span>{% endif %}{{ ', ' if not loop.last }}{% endfor %}</div>
+        {% if w.summary %}<p>{{ w.summary|md_inline }}</p>{% endif %}
+        {% if w.location or w.medium %}<div class="mute small">{{ w.location }}{% if w.location and w.medium %} · {% endif %}{{ w.medium }}</div>{% endif %}
+      </div>
+      <div class="thumb">{% if cover and (cover.public or user) %}<a href="{{ url_for('public.work', year=ed.year, slug=w.slug) }}"><img src="{{ media_url(cover, 400) }}" srcset="{{ media_srcset(cover) }}" sizes="(min-width:640px) 150px, 85vw" alt="" loading="lazy"></a>{% endif %}</div>
+    </article>
+  {% else %}
+    <p class="mute">Works will be announced soon.</p>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}

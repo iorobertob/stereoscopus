@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Archive — {{ setting('site_name','Stereoscopus') }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div class="k">// archive</div>
+  <h1>Archive</h1>
+  <p class="mute">Every edition of {{ setting('site_name','Stereoscopus') }}, with its program, works, participants and documentation.</p>
+</div>
+<section class="archive">
+{% for e, c in rows %}
+  {% set hero = get_media(e.hero_media_id) %}
+  <a class="arch-row" href="{{ url_for('public.edition_home', year=e.year) }}">
+    <div class="arch-year">{{ e.year }}</div>
+    <div class="arch-strip" {% if hero %}style="background-image:url('{{ media_url(hero, 800) }}')"{% endif %}></div>
+    <div class="arch-meta">
+      <div><b>{{ setting('site_name','Stereoscopus') }} {{ e.numeral }}</b>{% if e.status == 'current' %} <span class="tag">current</span>{% elif e.status == 'draft' %} <span class="tag">draft</span>{% endif %}</div>
+      {% if e.theme %}<div>{{ e.theme }}</div>{% endif %}
+      <div class="mute small">{{ e.dates_label }}{% if e.venue %} · {{ e.venue }}{% endif %} — {{ c.w }} works · {{ c.ev }} events{% if c.d %} · {{ c.d }} documentation items{% endif %}</div>
+    </div>
+  </a>
+{% else %}
+  <p class="mute">No editions yet.</p>
+{% endfor %}
+</section>
+{% endblock %}

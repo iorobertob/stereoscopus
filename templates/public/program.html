@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge %}
+{% block title %}Program — {{ setting('site_name','Stereoscopus') }} {{ ed.numeral }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div class="k">// {{ ed.year }} / program</div>
+  <h1>Program</h1>
+  {% if ed.dates_label %}<p class="mute">{{ ed.dates_label }}{% if ed.venue %} · {{ ed.venue }}{% endif %}</p>{% endif %}
+</div>
+{% for d, evs in days.items() %}
+<section class="grid day-block">
+  <div class="k"><span class="daynum">{{ d|date('%d') }}</span>{{ d|date('%A') }}<br>{{ d|date('%B %Y') }}</div>
+  <div>
+  {% for e in evs %}
+    <article class="ev">
+      <div class="ev-time">{{ e.start_time }}{% if e.end_time %}–{{ e.end_time }}{% endif %}<br><span class="mute">{{ kind_labels.get(e.kind, e.kind) }}</span></div>
+      <div class="ev-body">
+        <h2><a href="{{ url_for('public.event', year=ed.year, slug=e.slug) }}">{% if e.credit_line %}{{ e.credit_line }}{% elif e.people %}{% for p in e.people %}{{ p.name }}{% if p.country %} <span class="cc">{{ p.country }}</span>{% endif %}{{ ', ' if not loop.last }}{% endfor %}{% else %}{{ e.title }}{% endif %}</a> {{ badge(e) }}</h2>
+        {% if e.people or e.credit_line %}<div class="ev-title">{{ e.title }}</div>{% endif %}
+        {% if e.summary %}<p>{{ e.summary|md_inline }}</p>{% endif %}
+        {% if e.location and e.location != ed.venue %}<div class="mute small">@ {{ e.location }}</div>{% endif %}
+      </div>
+    </article>
+  {% endfor %}
+  </div>
+</section>
+{% else %}
+<p class="mute">The program has not been announced yet.</p>
+{% endfor %}
+{% endblock %}

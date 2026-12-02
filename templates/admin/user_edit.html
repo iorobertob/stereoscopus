@@ -1,0 +1,22 @@
+{% extends 'admin/base.html' %}
+{% block title %}user{% endblock %}
+{% block main %}
+<div class="head">
+  <div class="k">// <a href="{{ url_for('admin.users') }}">users</a> / {{ u.email if u else 'new' }}</div>
+  <h1>{{ u.name or u.email if u else 'New user' }}</h1>
+</div>
+<form method="post" class="form narrow" autocomplete="off">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>email<input type="email" name="email" value="{{ u.email if u }}" required></label>
+  <label>name<input type="text" name="name" value="{{ u.name if u }}"></label>
+  <label>role<select name="role"><option value="editor" {{ 'selected' if u and u.role=='editor' }}>editor</option><option value="admin" {{ 'selected' if u and u.role=='admin' }}>admin</option></select></label>
+  <label class="check"><input type="checkbox" name="active" {{ 'checked' if not u or u.active }}> active (can log in)</label>
+  <label>{{ 'new password (leave empty to keep)' if u else 'initial password' }}<input type="text" name="password" minlength="8" autocomplete="new-password" placeholder="min. 8 characters"></label>
+  <div class="actions"><button class="btn">save</button> <a class="mute" href="{{ url_for('admin.users') }}">cancel</a></div>
+</form>
+{% if u and u.id != g.user.id %}
+<section class="panel danger">
+  <form method="post" action="{{ url_for('admin.user_delete', uid=u.id) }}" onsubmit="return confirm('Delete this user?')"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn ghost">delete user</button></form>
+</section>
+{% endif %}
+{% endblock %}

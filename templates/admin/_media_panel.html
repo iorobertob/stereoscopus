@@ -1,0 +1,59 @@
+{# vars: media (linked), choices (attachable), target_type, target_id, cover_id, cover_label #}
+<section class="panel" id="media">
+  <h2>// media <span class="mute small">— assets &amp; documentation attached to this record</span></h2>
+  {% if media %}
+  <table class="mtable">
+    {% for m in media %}
+    <tr>
+      <td class="mthumb">{% if m.kind == 'image' %}<img src="{{ media_url(m, 400) }}" alt="">{% else %}<span class="kindbox">{{ m.kind }}</span>{% endif %}</td>
+      <td>
+        <a href="{{ url_for('admin.media_edit', mid=m.id) }}">{{ m.title or m.original_name or m.external_url }}</a>
+        <div class="mute small">#{{ m.id }} · <span class="tag {{ 'doc' if m.phase == 'documentation' }}">{{ m.phase }}</span> {% if not m.public %}<span class="tag">private</span>{% endif %}
+          {% if m.id == cover_id %}<span class="tag on">{{ cover_label }}</span>{% endif %}
+          {% if target_type == 'edition' and m.id == plan_id %}<span class="tag on">floor plan</span>{% endif %}
+          · <code class="copy" title="click to copy">[[media:{{ m.id }}]]</code></div>
+      </td>
+      <td class="acts">
+        {% for act, lbl in [('up','↑'),('down','↓')] %}
+        <form method="post" action="{{ url_for('admin.link_action', target_type=target_type, target_id=target_id, mid=m.id, action=act) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="mini">{{ lbl }}</button></form>
+        {% endfor %}
+        {% if m.kind == 'image' and cover_label %}
+        <form method="post" action="{{ url_for('admin.link_action', target_type=target_type, target_id=target_id, mid=m.id, action='cover') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="mini">set {{ cover_label }}</button></form>
+        {% endif %}
+        {% if target_type == 'edition' and m.kind == 'image' %}
+        <form method="post" action="{{ url_for('admin.link_action', target_type=target_type, target_id=target_id, mid=m.id, action='plan') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="mini">set floor plan</button></form>
+        {% endif %}
+        <form method="post" action="{{ url_for('admin.link_action', target_type=target_type, target_id=target_id, mid=m.id, action='unlink') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="mini">detach</button></form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="mute">Nothing attached yet.</p>{% endif %}
+
+  <form method="post" enctype="multipart/form-data" action="{{ url_for('admin.attach', target_type=target_type, target_id=target_id) }}" class="form attach">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="row3">
+      <label>upload files<input type="file" name="files" multiple class="drop"></label>
+      <label>type
+        <select name="phase">
+          <option value="asset">asset — images, texts, plans, press</option>
+          <option value="documentation">documentation — post-facto photos, recordings, video</option>
+        </select>
+      </label>
+      <label>credit / photographer<input type="text" name="credit" placeholder="optional"></label>
+    </div>
+    <div class="row3">
+      <label>or external link (YouTube, Vimeo, SoundCloud…)<input type="url" name="url" placeholder="https://"></label>
+      <label>link title<input type="text" name="url_title"></label>
+      <label class="check"><input type="checkbox" name="public" checked> public</label>
+    </div>
+    {% if choices %}
+    <label>or attach from the library
+      <select name="existing" multiple size="5">
+        {% for c in choices %}<option value="{{ c.id }}">#{{ c.id }} [{{ c.kind }}/{{ c.phase }}] {{ c.title or c.original_name or c.external_url }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <button class="btn">attach →</button>
+  </form>
+</section>

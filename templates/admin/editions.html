@@ -1,0 +1,29 @@
+{% extends 'admin/base.html' %}
+{% block title %}editions{% endblock %}
+{% block main %}
+<div class="head">
+  <div class="k">// editions</div>
+  <h1>Editions</h1>
+  {% if g.user.role == 'admin' %}<a class="btn" href="{{ url_for('admin.edition_new') }}">+ new edition</a>{% endif %}
+  <p class="mute small">One edition per year. <b>draft</b> = only visible when logged in · <b>current</b> = the homepage (only one at a time) · <b>archived</b> = public, listed in the archive. Archived editions stay fully editable — add documentation any time.</p>
+</div>
+<table class="list admin-list">
+  <thead><tr><th>year</th><th>edition</th><th>status</th><th>works</th><th>events</th><th>media</th><th></th></tr></thead>
+  {% for e, c in rows %}
+  <tr>
+    <td class="code">{{ e.year }}</td>
+    <td><a href="{{ url_for('admin.edition_edit', eid=e.id) }}">{{ e.title }} {{ e.numeral }}</a><div class="mute small">{{ e.theme }}</div></td>
+    <td><span class="tag {{ 'on' if e.status == 'current' }}">{{ e.status }}</span></td>
+    <td data-label="works">{{ c.w }}</td><td data-label="events">{{ c.ev }}</td><td data-label="media">{{ c.m }}</td>
+    <td class="acts">
+      {% if g.user.role == 'admin' %}
+      {% for s in ['current','archived','draft'] if s != e.status %}
+      <form method="post" action="{{ url_for('admin.edition_status', eid=e.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="status" value="{{ s }}"><button class="mini">make {{ s }}</button></form>
+      {% endfor %}
+      {% endif %}
+      <a class="mini" href="{{ url_for('public.edition_home', year=e.year) }}" target="_blank">view ↗</a>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

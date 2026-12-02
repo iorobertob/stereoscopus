@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import gallery %}
+{% block title %}{{ person.name }} — {{ setting('site_name','Stereoscopus') }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div class="k">// people / {{ person.slug }}</div>
+  <h1>{{ person.name }} {% if person.country %}<span class="cc">{{ person.country }}</span>{% endif %}</h1>
+  {% if person.affiliation %}<p class="mute">{{ person.affiliation }}</p>{% endif %}
+  {% if user %}<p><a class="mute small" href="{{ url_for('admin.entity_edit', kind='people', oid=person.id) }}">[edit]</a></p>{% endif %}
+</div>
+<section class="grid">
+  <div>
+    {% if photo and (photo.public or user) %}
+      <figure class="fig"><a class="lb" href="{{ media_url(photo) }}" data-cap="{{ photo.caption|md_inline|striptags }}"><img src="{{ media_url(photo, 800) }}" alt="{{ person.name }}"></a>
+      {% if photo.credit %}<figcaption class="mute">© {{ photo.credit }}</figcaption>{% endif %}</figure>
+    {% endif %}
+    <dl class="kv side">
+      {% if years %}<dt>editions</dt><dd>{% for y in years %}<a href="{{ url_for('public.edition_home', year=y) }}">{{ y }}</a>{{ ', ' if not loop.last }}{% endfor %}</dd>{% endif %}
+      {% if person.website %}<dt>web</dt><dd><a href="{{ person.website }}" rel="noopener" target="_blank">{{ person.website.replace('https://','').replace('http://','').rstrip('/') }}</a></dd>{% endif %}
+    </dl>
+  </div>
+  <div>
+    <div class="prose">{{ person.bio_md|md }}</div>
+    {% if works or events or roles %}
+    <div class="block">
+      <div class="k">// at {{ setting('site_name','Stereoscopus')|lower }}</div>
+      <table class="list">
+        {% for w in works %}<tr><td class="code">{{ w.ed_year }}</td><td>work</td><td><a href="{{ url_for('public.work', year=w.ed_year, slug=w.slug) }}">{{ w.title }}</a></td></tr>{% endfor %}
+        {% for e in events %}<tr><td class="code">{{ e.ed_year }}</td><td>{{ kind_labels.get(e.kind, e.kind) }}</td><td><a href="{{ url_for('public.event', year=e.ed_year, slug=e.slug) }}">{{ e.title }}</a> <span class="mute small">{{ e.date|date('%d.%m') }} {{ e.start_time }}</span></td></tr>{% endfor %}
+        {% for r in roles %}<tr><td class="code">{{ r.year }}</td><td>team</td><td>{{ r.role }}</td></tr>{% endfor %}
+      </table>
+    </div>
+    {% endif %}
+    {% if media %}<div class="block"><div class="k">// images &amp; materials</div>{{ gallery(media) }}</div>{% endif %}
+  </div>
+</section>
+{% endblock %}

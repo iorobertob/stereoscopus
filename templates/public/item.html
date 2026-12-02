@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import people_links, gallery, badge %}
+{% block title %}{{ item.title }} — {{ setting('site_name','Stereoscopus') }} {{ ed.numeral }}{% endblock %}
+{% block description %}{{ item.summary|md_inline|striptags }}{% endblock %}
+{% block main %}
+{% set cover = get_media(item.cover_media_id) %}
+<div class="page-head">
+  {% if item_type == 'work' %}
+    <div class="k">// {{ ed.year }} / <a href="{{ url_for('public.exhibition', year=ed.year) }}">exhibition</a> / {{ item.room }}</div>
+  {% else %}
+    <div class="k">// {{ ed.year }} / <a href="{{ url_for('public.program', year=ed.year) }}">program</a> / {{ kind_labels.get(item.kind, item.kind) }}</div>
+  {% endif %}
+  <h1>{{ item.title }} {{ badge(item) }}</h1>
+  {% if item.title_note %}<p class="mute">{{ item.title_note }}</p>{% endif %}
+  <p class="by big-by">{{ people_links(people, item.credit_line) }}</p>
+  {% if user %}<p><a class="mute small" href="{{ url_for('admin.entity_edit', kind='works' if item_type == 'work' else 'events', oid=item.id) }}">[edit]</a></p>{% endif %}
+</div>
+
+<section class="grid">
+  <dl class="kv side">
+    {% if item_type == 'work' %}
+      {% if item.room and not item.location %}<dt>room</dt><dd>{{ item.room }}</dd>{% endif %}
+      {% if item.location %}<dt>location</dt><dd>{{ item.location }}</dd>{% endif %}
+      {% if item.medium %}<dt>medium</dt><dd>{{ item.medium }}</dd>{% endif %}
+      {% if item.year and item.year != ed.year|string %}<dt>year</dt><dd>{{ item.year }}</dd>{% endif %}
+      {% if ed.dates_label %}<dt>on view</dt><dd>{{ ed.dates_label }}</dd>{% endif %}
+    {% else %}
+      {% if item.date %}<dt>date</dt><dd>{{ item.date|date('%a %d %B %Y') }}</dd>{% endif %}
+      {% if item.start_time %}<dt>time</dt><dd>{{ item.start_time }}{% if item.end_time %}–{{ item.end_time }}{% endif %}</dd>{% endif %}
+      <dt>format</dt><dd>{{ kind_labels.get(item.kind, item.kind) }}</dd>
+      {% if item.location %}<dt>location</dt><dd>{{ item.location }}</dd>{% endif %}
+    {% endif %}
+  </dl>
+  <div>
+    {% if cover and (cover.public or user) and cover.kind == 'image' %}
+      <figure class="fig cover"><a href="{{ media_url(cover) }}" class="lb" data-cap="{{ cover.caption|md_inline|striptags }}"><img src="{{ media_url(cover, 1600) }}" srcset="{{ media_srcset(cover) }}" sizes="(min-width:901px) 1100px, 100vw" alt="{{ cover.caption|md_inline|striptags or item.title }}"></a>
+      {% if cover.caption or cover.credit %}<figcaption>{{ cover.caption|md_inline }}{% if cover.credit %} <span class="mute">© {{ cover.credit }}</span>{% endif %}</figcaption>{% endif %}</figure>
+    {% endif %}
+    {% if item.summary and not item.description_md %}<p class="lede">{{ item.summary|md_inline }}</p>{% endif %}
+    <div class="prose">{{ item.description_md|md }}</div>
+    {% set extra = assets|rejectattr('id', 'equalto', item.cover_media_id)|list %}
+    {% if extra %}<div class="block"><div class="k">// materials</div>{{ gallery(extra) }}</div>{% endif %}
+  </div>
+</section>
+
+{% if item.documentation_md or docs %}
+<section class="grid doc-section">
+  <div class="k">// documentation</div>
+  <div>
+    <div class="prose">{{ item.documentation_md|md }}</div>
+    {{ gallery(docs) }}
+  </div>
+</section>
+{% endif %}
+
+{% if people %}
+<section class="grid">
+  <div class="k">// {{ 'artist' if item_type == 'work' else 'with' }}{{ 's' if people|length > 1 and item_type == 'work' }}</div>
+  <div class="bios">
+  {% for p in people %}
+    {% set ph = get_media(p.photo_media_id) %}
+    <div class="bio">
+      {% if ph and (ph.public or user) %}<img src="{{ media_url(ph, 400) }}" alt="{{ p.name }}" loading="lazy">{% endif %}
+      <div>
+        <h3><a href="{{ url_for('public.person', slug=p.slug) }}">{{ p.name }}</a> {% if p.country %}<span class="cc">{{ p.country }}</span>{% endif %}</h3>
+        {% if p.affiliation %}<div class="mute small">{{ p.affiliation }}</div>{% endif %}
+        <div class="prose small">{{ p.bio_md|md }}</div>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if related %}
+<section class="grid">
+  <div class="k">// also in the program</div>
+  <ul class="plain">{% for e in related %}<li><a href="{{ url_for('public.event', year=ed.year, slug=e.slug) }}">{{ e.date|date('%a %d.%m') }} {{ e.start_time }} — {{ e.title }}</a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

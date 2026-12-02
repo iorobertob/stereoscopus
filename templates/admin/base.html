@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}admin{% endblock %} · {{ setting('site_name','Stereoscopus') }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+<meta name="csrf" content="{{ csrf_token() }}">
+</head>
+<body class="admin">
+<aside class="side">
+  <a class="wordmark" href="{{ url_for('admin.dashboard') }}">{{ setting('site_name','Stereoscopus')|upper }}<br><span class="mute">cms</span></a>
+  <button type="button" class="nav-toggle" aria-label="menu" aria-expanded="false"></button>
+  <form method="post" class="ed-switch" id="edswitch">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <label class="mute small">editing edition</label>
+    <select onchange="this.form.action='{{ url_for('admin.switch_edition', eid=0) }}'.replace('/0','/'+this.value); this.form.submit()">
+      {% for e in editions %}<option value="{{ e.id }}" {{ 'selected' if aed and e.id == aed.id }}>{{ e.year }} {{ e.numeral }}{{ ' ●' if e.status == 'current' }}{{ ' (draft)' if e.status == 'draft' }}</option>{% endfor %}
+    </select>
+  </form>
+  <nav>
+    {% set ep = request.endpoint %}
+    {% set k = request.view_args.get('kind') if request.view_args else None %}
+    <a href="{{ url_for('admin.dashboard') }}" class="{{ 'on' if ep == 'admin.dashboard' }}">dashboard</a>
+    {% if aed %}<a href="{{ url_for('admin.edition_edit', eid=aed.id) }}" class="{{ 'on' if ep == 'admin.edition_edit' }}">edition {{ aed.year }}</a>{% endif %}
+    <a href="{{ url_for('admin.entity_list', kind='works') }}" class="{{ 'on' if k == 'works' }}">works</a>
+    <a href="{{ url_for('admin.entity_list', kind='events') }}" class="{{ 'on' if k == 'events' }}">programme</a>
+    <a href="{{ url_for('admin.entity_list', kind='people') }}" class="{{ 'on' if k == 'people' }}">people</a>
+    <a href="{{ url_for('admin.entity_list', kind='pages') }}" class="{{ 'on' if k == 'pages' }}">pages &amp; texts</a>
+    <a href="{{ url_for('admin.media_library') }}" class="{{ 'on' if ep in ('admin.media_library','admin.media_edit') and request.args.get('phase') != 'documentation' }}">media / assets</a>
+    <a href="{{ url_for('admin.media_library', phase='documentation') }}" class="{{ 'on' if ep == 'admin.media_library' and request.args.get('phase') == 'documentation' }}">documentation</a>
+    <hr>
+    <a href="{{ url_for('admin.editions') }}" class="{{ 'on' if ep in ('admin.editions','admin.edition_new') }}">all editions</a>
+    {% if g.user.role == 'admin' %}
+    <a href="{{ url_for('admin.users') }}" class="{{ 'on' if ep in ('admin.users','admin.user_edit') }}">users</a>
+    <a href="{{ url_for('admin.settings') }}" class="{{ 'on' if ep == 'admin.settings' }}">settings</a>
+    <a href="{{ url_for('admin.backup') }}">download backup</a>
+    {% endif %}
+    <hr>
+    <a href="{{ url_for('admin.account') }}" class="{{ 'on' if ep == 'admin.account' }}">my account</a>
+    <a href="{{ url_for('public.edition_home', year=aed.year) if aed else url_for('public.index') }}" target="_blank">view site ↗</a>
+    <form method="post" action="{{ url_for('public.logout') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="linkish">log out</button></form>
+  </nav>
+  <div class="who mute small">{{ g.user.email }}<br>{{ g.user.role }}</div>
+</aside>
+<main class="content">
+  {% with msgs = get_flashed_messages() %}{% if msgs %}<div class="flash">{% for m in msgs %}<p>&gt; {{ m }}</p>{% endfor %}</div>{% endif %}{% endwith %}
+  {% block main %}{% endblock %}
+</main>
+<script type="application/json" id="media-sizes">{{ MEDIA_SIZES|tojson }}</script>
+<script src="{{ url_for('static', filename='js/nav.js') }}"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>

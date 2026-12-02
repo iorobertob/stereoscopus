@@ -1,0 +1,22 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+.claude/
+
+# private: never commit
+.env
+.env.*
+!.env.example
+instance/
+*.sqlite3*
+*.zip
+*.bundle
+/_private/
+/preview-backup-*/
+# 2026 prefill: artists' contacts, technical notes, proposals and photos
+/seed.py
+/seed_assets/
+# working notes
+/CLAUDE.md

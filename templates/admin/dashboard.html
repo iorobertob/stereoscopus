@@ -1,0 +1,52 @@
+{% extends 'admin/base.html' %}
+{% block title %}dashboard{% endblock %}
+{% block main %}
+<div class="head">
+  <div class="k">// dashboard</div>
+  <h1>{% if aed %}{{ setting('site_name','Stereoscopus') }} {{ aed.numeral }} — {{ aed.year }}{% else %}Welcome{% endif %}</h1>
+  {% if aed %}<p class="mute">status: <b>{{ aed.status }}</b>{% if aed.dates_label %} · {{ aed.dates_label }}{% endif %}</p>{% endif %}
+</div>
+{% if not aed %}
+  <p>No editions yet. <a href="{{ url_for('admin.edition_new') }}">Create the first edition →</a></p>
+{% else %}
+<div class="tiles">
+  <a href="{{ url_for('admin.edition_edit', eid=aed.id) }}"><b>✎</b>edition texts</a>
+  <a href="{{ url_for('admin.edition_edit', eid=aed.id) }}#partners"><b>{{ stats.partners }}</b>partners &amp; funders</a>
+  <a href="{{ url_for('admin.entity_list', kind='works') }}"><b>{{ stats.works }}</b>works</a>
+  <a href="{{ url_for('admin.entity_list', kind='events') }}"><b>{{ stats.events }}</b>events</a>
+  <a href="{{ url_for('admin.entity_list', kind='people') }}"><b>{{ stats.people }}</b>people (all editions)</a>
+  <a href="{{ url_for('admin.entity_list', kind='pages') }}"><b>{{ stats.pages }}</b>pages</a>
+  <a href="{{ url_for('admin.media_library') }}"><b>{{ stats.media }}</b>media files</a>
+  <a href="{{ url_for('admin.media_library', phase='documentation') }}"><b>{{ stats.docs }}</b>documentation items</a>
+</div>
+
+<div class="two">
+  <section class="panel">
+    <h2>// to do</h2>
+    {% if missing %}
+    <p class="mute small">Records without a description{% if True %} or cover image{% endif %}:</p>
+    <ul class="plain">
+      {% for m in missing %}<li><a href="{{ url_for('admin.entity_edit', kind=m.t, oid=m.id) }}">{{ m.t[:-1] }}: {{ m.title }}</a></li>{% endfor %}
+    </ul>
+    {% else %}<p class="mute">Everything has a description and an image.</p>{% endif %}
+    <h2>// after the festival</h2>
+    <ol class="small">
+      <li>Upload photographs and recordings in <a href="{{ url_for('admin.media_library', phase='documentation') }}">documentation</a>, or directly on each work / event page as type “documentation”.</li>
+      <li>Write the documentation notes of each work and the edition’s documentation text.</li>
+      <li>When next year’s edition goes live, set it to “current” in <a href="{{ url_for('admin.editions') }}">all editions</a> — this one moves to the archive automatically.</li>
+    </ol>
+  </section>
+  <section class="panel">
+    <h2>// recent activity</h2>
+    <table class="list small">
+    {% for a in activity %}<tr><td class="mute">{{ a.created_at[5:16] }}</td><td>{{ (a.name or a.email or '—').split(' ')[0] }}</td><td>{{ a.action }} <span class="mute">{{ a.target }}</span></td></tr>
+    {% else %}<tr><td class="mute">No activity yet.</td></tr>{% endfor %}
+    </table>
+  </section>
+</div>
+<section class="panel">
+  <h2>// latest media</h2>
+  <div class="mgrid">{% for m in recent %}<a href="{{ url_for('admin.media_edit', mid=m.id) }}">{% if m.kind == 'image' %}<img src="{{ media_url(m, 400) }}" alt="">{% else %}<span class="kindbox">{{ m.kind }}</span>{% endif %}<span class="small">{{ (m.title or m.original_name)[:28] }}</span></a>{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

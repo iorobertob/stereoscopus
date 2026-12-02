@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import gallery, badge %}
+{% block title %}{{ page.title }} — {{ setting('site_name','Stereoscopus') }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div class="k">// {% if not site_level %}{{ ed.year }} / {% endif %}{{ page.slug }}</div>
+  <h1>{{ page.title }} {{ badge(page) }}</h1>
+  {% if user %}<p><a class="mute small" href="{{ url_for('admin.entity_edit', kind='pages', oid=page.id) }}">[edit]</a></p>{% endif %}
+</div>
+<section class="grid text-block">
+  <div></div>
+  <div>
+    <div class="prose">{{ page.body_md|md }}</div>
+    {% if media %}<div class="block">{{ gallery(media) }}</div>{% endif %}
+  </div>
+</section>
+{% endblock %}

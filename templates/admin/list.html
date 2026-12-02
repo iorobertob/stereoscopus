@@ -1,0 +1,36 @@
+{% extends 'admin/base.html' %}
+{% block title %}{{ cfg.label }}{% endblock %}
+{% block main %}
+<div class="head">
+  <div class="k">// {{ cfg.label|lower }}{% if cfg.scoped %} / {{ aed.year }}{% endif %}</div>
+  <h1>{{ cfg.label }}</h1>
+  <a class="btn" href="{{ url_for('admin.entity_edit', kind=kind) }}">+ new {{ cfg.singular }}</a>
+  {% if kind == 'people' %}<p class="mute small">People are shared across all editions — a returning artist keeps one profile.</p>{% endif %}
+</div>
+<input type="search" class="tfilter" placeholder="filter…" data-table="#tbl">
+<table class="list admin-list" id="tbl">
+  <thead><tr>{% for k, l in cfg.list_cols %}<th>{{ l }}</th>{% endfor %}{% if kind == 'people' %}<th>editions</th>{% endif %}<th></th></tr></thead>
+  <tbody>
+  {% for it in items %}
+    <tr class="{{ 'unpub' if it.published is defined and not it.published }}">
+      {% for k, l in cfg.list_cols %}
+        <td{% if k == 'in_nav' and it[k] %} data-label="menu"{% endif %}>{% if k in ('title','name') %}<a href="{{ url_for('admin.entity_edit', kind=kind, oid=it.id) }}">{{ it[k] if it[k] not in (None, '') else '—' }}</a>{% elif k == 'in_nav' %}{{ '✓' if it[k] }}{% else %}{{ it[k] if it[k] is not none }}{% endif %}</td>
+      {% endfor %}
+      {% if kind == 'people' %}<td class="mute">{{ it._years|join(', ') }}</td>{% endif %}
+      <td class="mute small">{% if it.published is defined and not it.published %}unpublished{% endif %}{% if it.cover_media_id is defined and not it.cover_media_id and kind == 'works' %} no image{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="mute">Nothing here yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if site_rows is not none %}
+<h2 class="sub">// festival-wide pages <span class="mute small">(shown in every edition)</span></h2>
+<table class="list admin-list">
+  {% for it in site_rows %}
+  <tr><td><a href="{{ url_for('admin.entity_edit', kind='pages', oid=it.id) }}">{{ it.title }}</a></td><td>{{ it.slug }}</td><td>{{ '✓ in menu' if it.in_nav }}</td><td class="mute small">{{ '' if it.published else 'unpublished' }}</td></tr>
+  {% else %}<tr><td class="mute">None.</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% endblock %}

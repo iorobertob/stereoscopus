@@ -1,0 +1,12 @@
+{# Visual editor box. The textarea (Markdown) is what gets saved; static/js/editor.js keeps it in sync,
+   and only rewrites it once the text has actually been edited. mode: full | notes (no media) | inline (one-liners) #}
+{% macro editor(name, value, label, help='', mode='full', rows=8, private=False) -%}
+<div class="field{{ ' private' if private }}">
+  <span class="lbl" id="lbl-{{ name }}">{{ label }}</span>
+  <div class="wys" data-mode="{{ mode }}" style="--rows:{{ rows }}">
+    <textarea name="{{ name }}" rows="{{ rows }}" aria-labelledby="lbl-{{ name }}">{{ value or '' }}</textarea>
+    <div class="wys-doc prose" hidden role="textbox" aria-multiline="true" aria-labelledby="lbl-{{ name }}">{{ editor_html(value, mode) }}</div>
+  </div>
+  {% if help %}<small>{{ help }}</small>{% endif %}
+</div>
+{%- endmacro %}

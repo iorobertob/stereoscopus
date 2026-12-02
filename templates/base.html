@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% set site = setting('site_name', 'Stereoscopus') %}
+<title>{% block title %}{{ site }}{% endblock %}</title>
+<meta name="description" content="{% block description %}{{ setting('site_tagline', '') }}{% endblock %}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+{% set hero = get_media(ed.hero_media_id) if ed else None %}
+<style>:root{--accent: {{ (ed.accent if ed and ed.accent else '#9a5b13') }};}
+{% if hero %}.leak{background-image:url('{{ media_url(hero, 800) }}')}
+@media (min-width:901px){.leak{background-image:url('{{ media_url(hero, 1600) }}')}}{% endif %}</style>
+{% block head %}{% endblock %}
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+<div class="leak" aria-hidden="true"></div>
+<header class="site-head">
+  <a class="wordmark" href="{{ url_for('public.index') }}">{{ site|upper }}</a>
+  {% if ed and not site_level %}
+    <a class="ed-mark" href="{{ url_for('public.edition_home', year=ed.year) }}">{{ ed.numeral }}<span>/</span>{{ ed.year }}</a>
+  {% endif %}
+  <button type="button" class="nav-toggle" aria-label="menu" aria-expanded="false"></button>
+  <nav class="site-nav">
+    {% if ed and not site_level %}
+      {% set y = ed.year %}
+      <a href="{{ url_for('public.program', year=y) }}" class="{{ 'on' if request.endpoint in ('public.program','public.event') }}">program</a>
+      <a href="{{ url_for('public.exhibition', year=y) }}" class="{{ 'on' if request.endpoint in ('public.exhibition','public.work') }}">exhibition</a>
+      <a href="{{ url_for('public.participants_page', year=y) }}" class="{{ 'on' if request.endpoint == 'public.participants_page' }}">participants</a>
+{% if has_docs %}<a href="{{ url_for('public.documentation', year=y) }}" class="{{ 'on' if request.endpoint == 'public.documentation' }}">documentation</a>{% endif %}
+      {% for p in ed_nav %}<a href="{{ url_for('public.edition_page', year=y, slug=p.slug) }}" class="{{ 'on' if request.view_args and request.view_args.get('slug') == p.slug }}">{{ p.title|lower }}</a>{% endfor %}
+    {% endif %}
+    {% for p in site_pages %}<a href="{{ url_for('public.site_page', slug=p.slug) }}">{{ p.title|lower }}</a>{% endfor %}
+    <a href="{{ url_for('public.archive') }}" class="{{ 'on' if request.endpoint == 'public.archive' }}">archive</a>
+    {% if user %}<a href="{{ url_for('admin.dashboard') }}" class="adm">[admin]</a>{% endif %}
+  </nav>
+</header>
+
+{% with msgs = get_flashed_messages() %}{% if msgs %}<div class="flash">{% for m in msgs %}<p>&gt; {{ m }}</p>{% endfor %}</div>{% endif %}{% endwith %}
+{% if user and ed and ed.status == 'draft' and not site_level %}<div class="flash">&gt; draft edition — only visible to logged-in users</div>{% endif %}
+
+<main>{% block main %}{% endblock %}</main>
+
+<footer class="site-foot">
+  <div class="cols">
+    <div>
+      <div class="k">// {{ site|lower }}</div>
+      {{ setting('footer_md', '')|md }}
+    </div>
+    <div>
+      {% set mail = setting('contact_email', '') %}
+      {% if mail %}<div class="k">// contact</div>
+      <p><a href="mailto:{{ mail }}">{{ mail }}</a></p>{% endif %}
+      <p>{% if user %}
+        <form method="post" action="{{ url_for('public.logout') }}" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="linkish">log out ({{ user.email }})</button></form>
+      {% else %}<a href="{{ url_for('public.login') }}" class="mute">login</a>{% endif %}</p>
+    </div>
+  </div>
+</footer>
+<div id="lightbox" hidden><img alt=""><div class="cap"></div><button aria-label="close">×</button></div>
+<script src="{{ url_for('static', filename='js/nav.js') }}"></script>
+<script src="{{ url_for('static', filename='js/site.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,26 @@
+{% extends 'admin/base.html' %}
+{% block title %}new edition{% endblock %}
+{% block main %}
+<div class="head">
+  <div class="k">// <a href="{{ url_for('admin.editions') }}">editions</a> / new</div>
+  <h1>New edition</h1>
+  <p class="mute small">The new edition starts as a <b>draft</b>: you can prepare it while the previous one stays live. When it is ready, make it <b>current</b> — the previous edition is archived automatically, with all its works, program and documentation intact under its own year (/{{ last.year if last else 'YYYY' }}/).</p>
+</div>
+<form method="post" class="form narrow">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="row3">
+    <label>year<input type="number" name="year" value="{{ next_year }}" required></label>
+    <label>numeral<input type="text" name="numeral" placeholder="e.g. III"></label>
+    <span></span>
+  </div>
+  <label>title<input type="text" name="title" value="{{ last.title if last else 'Stereoscopus' }}"></label>
+  <label>theme<input type="text" name="theme" placeholder="Curatorial theme of this edition"></label>
+  {% if last %}
+  <label>start from<select name="copy_from"><option value="">blank</option>{% for e in editions %}<option value="{{ e.id }}" {{ 'selected' if e.id == last.id }}>{{ e.year }} {{ e.numeral }}</option>{% endfor %}</select><small>Venue, city and accent colour are always carried over from this edition.</small></label>
+  <label class="check"><input type="checkbox" name="copy_pages" checked> copy its pages as unpublished drafts (texts to rewrite)</label>
+  <label class="check"><input type="checkbox" name="copy_team" checked> copy its team / credits</label>
+  <label class="check"><input type="checkbox" name="copy_credits" checked> copy its credits text, partners and funders</label>
+  {% endif %}
+  <div class="actions"><button class="btn">create draft edition →</button></div>
+</form>
+{% endblock %}

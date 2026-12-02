@@ -1,0 +1,82 @@
+{% extends 'admin/base.html' %}
+{% block title %}edition {{ e.year }}{% endblock %}
+{% from 'admin/_editor.html' import editor %}
+{% macro md(name, label, help='', rows=10) -%}{{ editor(name, e[name], label, help, rows=rows) }}{%- endmacro %}
+{% macro partner_row(p=None) -%}
+{% set logo = get_media(p.logo_media_id) if p else None %}
+<div class="partner">
+  <select name="partner_role" aria-label="type"><option value="partner">partner</option><option value="funder" {{ 'selected' if p and p.role == 'funder' }}>financed by</option></select>
+  <input type="text" name="partner_name" value="{{ p.name if p }}" placeholder="name" aria-label="name">
+  <input type="text" name="partner_url" value="{{ p.url if p }}" placeholder="website, e.g. arka.lt" aria-label="website">
+  <input type="hidden" name="partner_logo" value="{{ logo.id if logo }}">
+  <button type="button" class="logo-pick" data-act="logo">{% if logo %}<img src="{{ media_url(logo, 400) }}" alt="{{ logo.title }}">{% else %}choose logo{% endif %}</button>
+  <span class="acts"><button type="button" class="mini" data-act="nologo" {{ 'hidden' if not logo }}>no logo</button> <button type="button" class="mini" data-act="up" aria-label="move up">↑</button> <button type="button" class="mini" data-act="down" aria-label="move down">↓</button> <button type="button" class="mini" data-act="rm" aria-label="remove">×</button></span>
+</div>
+{%- endmacro %}
+{% block main %}
+<div class="head">
+  <div class="k">// <a href="{{ url_for('admin.editions') }}">editions</a> / {{ e.year }}</div>
+  <h1>{{ e.title }} {{ e.numeral }} — {{ e.year }}</h1>
+  <p class="mute small">status: <span class="tag {{ 'on' if e.status=='current' }}">{{ e.status }}</span> · <a href="{{ url_for('public.edition_home', year=e.year) }}" target="_blank">view ↗</a></p>
+</div>
+<form method="post" class="form main-form">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="row3">
+    <label>year<input type="number" name="year" value="{{ e.year }}"></label>
+    <label>numeral<input type="text" name="numeral" value="{{ e.numeral }}"></label>
+    <label>accent colour<input type="color" name="accent" value="{{ e.accent }}"><small>Used for links &amp; highlights of this edition</small></label>
+  </div>
+  <label>title<input type="text" name="title" value="{{ e.title }}"></label>
+  <label>subtitle<input type="text" name="subtitle" value="{{ e.subtitle }}"></label>
+  <label>theme<input type="text" name="theme" value="{{ e.theme }}"></label>
+  <div class="row3">
+    <label>start date<input type="date" name="start_date" value="{{ e.start_date or '' }}"></label>
+    <label>end date<input type="date" name="end_date" value="{{ e.end_date or '' }}"></label>
+    <label>dates as displayed<input type="text" name="dates_label" value="{{ e.dates_label }}"></label>
+  </div>
+  <div class="row3">
+    <label>venue<input type="text" name="venue" value="{{ e.venue }}"></label>
+    <label>city<input type="text" name="city" value="{{ e.city }}"></label>
+    <span></span>
+  </div>
+  {{ md('intro_md', 'Introduction / presentation text', 'Shown on the edition homepage.') }}
+  {{ md('curatorial_md', 'Curatorial text', 'Longer concept text.', 16) }}
+  {{ md('documentation_md', 'Documentation text (post-facto)', 'How the edition went: an essay, notes, numbers. Shown on the documentation page.') }}
+  {{ md('credits_md', 'Credits', 'Organisers, curators, thanks. Partners and funders with logos go in the list below.', 6) }}
+
+  <div class="field" id="partners"><span class="lbl">partners and funders</span>
+    <small>Shown under the credits on the edition homepage, grouped as “partners” and “financed by”. The logo, or the name if there is no logo, links to the website.</small>
+    <input type="hidden" name="partners_form" value="1">
+    <div id="partner-rows">{% for p in partners %}{{ partner_row(p) }}{% endfor %}</div>
+    <button type="button" class="mini" id="addpartner">+ add partner or funder</button>
+  </div>
+
+  <div class="field"><span class="lbl">team (shown on the participants page)</span>
+    <table class="team" id="team">
+      {% for t in team %}
+      <tr><td><select name="team_person">{% for p in people %}<option value="{{ p.id }}" {{ 'selected' if p.id == t.person_id }}>{{ p.name }}</option>{% endfor %}</select></td>
+          <td><input type="text" name="team_role" value="{{ t.role }}"></td><td><button type="button" class="mini rm">×</button></td></tr>
+      {% endfor %}
+      <tr class="tpl" hidden><td><select name="team_person" disabled><option value="">—</option>{% for p in people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></td>
+          <td><input type="text" name="team_role" placeholder="role" disabled></td><td><button type="button" class="mini rm">×</button></td></tr>
+    </table>
+    <button type="button" class="mini" id="addteam">+ add person</button>
+  </div>
+  <div class="actions"><button class="btn">save edition</button></div>
+</form>
+<template id="partner-tpl">{{ partner_row() }}</template>
+
+{% with target_type='edition', target_id=e.id, cover_label='hero image', cover_id=e.hero_media_id, plan_id=e.plan_media_id %}{% include 'admin/_media_panel.html' %}{% endwith %}
+
+{% if g.user.role == 'admin' %}
+<section class="panel danger">
+  <h2>// delete edition</h2>
+  <p class="mute small">Deletes the edition with all its works, events, pages and its uploaded files. People profiles are kept. Download a backup first.</p>
+  <form method="post" action="{{ url_for('admin.edition_delete', eid=e.id) }}" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="text" name="confirm" placeholder="type {{ e.year }} to confirm">
+    <button class="btn ghost">delete</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

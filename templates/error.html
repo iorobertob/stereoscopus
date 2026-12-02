@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% set site_level = True %}
+{% block title %}{{ code }} — {{ setting('site_name','Stereoscopus') }}{% endblock %}
+{% block main %}
+<section class="login">
+  <div class="k">// {{ code or 'notice' }}</div>
+  <p>{{ msg }}</p>
+  <p><a href="{{ url_for('public.index') }}">← back</a></p>
+</section>
+{% endblock %}

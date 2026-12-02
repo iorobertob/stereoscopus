@@ -1,0 +1,43 @@
+{% macro fig(m, size="", link="", sizes="(min-width:901px) 800px, 100vw") -%}
+{% set cls = 'fig fig-' ~ (m.kind) ~ (' ' ~ size if size else '') %}
+<figure class="{{ cls }}">
+{% set cap = m.caption|md_inline|striptags %}
+{% if m.kind == 'image' %}
+  {% set logo = size in ('xs', 's') %}
+  {% if link %}<a href="{{ link }}" target="_blank" rel="noopener">{% elif not logo %}<a href="{{ media_url(m) }}" class="lb" data-cap="{{ cap or m.title }}{% if m.credit %} — {{ m.credit }}{% endif %}">{% endif %}
+    <img src="{{ media_url(m, 1600 if size == 'wide' else 800) }}"{% if not logo %} srcset="{{ media_srcset(m) }}" sizes="{{ '100vw' if size == 'wide' else sizes }}"{% endif %} alt="{{ m.title or cap }}" loading="lazy"
+         {% if m.width %}width="{{ m.width }}" height="{{ m.height }}"{% endif %}>
+  {% if link or not logo %}</a>{% endif %}
+{% elif m.kind == 'video' %}
+  <video src="{{ media_url(m) }}" controls preload="metadata" playsinline></video>
+{% elif m.kind == 'audio' %}
+  <div class="audio-row"><span class="mono-k">♪ {{ m.title or m.original_name }}</span><audio src="{{ media_url(m) }}" controls preload="none"></audio></div>
+{% elif m.kind == 'link' %}
+  {% set emb = embed_url(m.external_url) %}
+  {% if emb %}<div class="embed"><iframe src="{{ emb }}" loading="lazy" allowfullscreen allow="autoplay; fullscreen; picture-in-picture"></iframe></div>
+  {% else %}<a class="doc" href="{{ m.external_url }}" rel="noopener" target="_blank">↗ {{ m.title or m.external_url }}</a>{% endif %}
+{% else %}
+  <a class="doc" href="{{ media_url(m) }}" target="_blank">[{{ (m.original_name.rsplit('.',1)[-1] if '.' in m.original_name else m.kind)|lower }}] {{ m.title or m.original_name }} <span class="mute">{{ m.size|size }}</span></a>
+{% endif %}
+{% if (m.caption or m.credit or (m.title and m.kind in ('video',))) and m.kind not in ('document','other') %}
+  <figcaption>{% if m.kind == 'video' and m.title %}{{ m.title }}{% if m.caption %} — {% endif %}{% endif %}{{ m.caption|md_inline }}{% if m.credit %} <span class="mute">© {{ m.credit }}</span>{% endif %}{% if not m.public %} <span class="tag">private</span>{% endif %}</figcaption>
+{% endif %}
+</figure>
+{%- endmacro %}
+
+{% macro people_links(people, override='') -%}
+{%- if override %}{{ override }}{% else -%}
+{%- for p in people %}<a href="{{ url_for('public.person', slug=p.slug) }}">{{ p.name }}</a>{% if p.country %} <span class="cc">{{ p.country }}</span>{% endif %}{{ ', ' if not loop.last }}{% endfor -%}
+{%- endif %}
+{%- endmacro %}
+
+{% macro gallery(items) -%}
+{% set imgs = items|selectattr('kind', 'equalto', 'image')|list %}
+{% set rest = items|rejectattr('kind', 'equalto', 'image')|list %}
+{% if imgs %}<div class="gallery">{% for m in imgs %}{{ fig(m, sizes="(min-width:640px) 400px, 100vw") }}{% endfor %}</div>{% endif %}
+{% for m in rest %}{{ fig(m) }}{% endfor %}
+{%- endmacro %}
+
+{% macro badge(row) -%}
+{% if row.published is defined and not row.published %}<span class="tag">unpublished</span>{% endif %}
+{%- endmacro %}

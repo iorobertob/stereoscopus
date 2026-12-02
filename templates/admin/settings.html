@@ -1,0 +1,17 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/_editor.html' import editor %}
+{% block title %}settings{% endblock %}
+{% block main %}
+<div class="head"><div class="k">// settings</div><h1>Site settings</h1><p class="mute small">Festival-wide values, shared by all editions.</p></div>
+<form method="post" class="form main-form">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% for k, label, t in fields %}
+    {% if t == 'md' %}
+    {{ editor(k, vals.get(k, ''), label, rows=6) }}
+    {% else %}
+    <label>{{ label }}<input type="text" name="{{ k }}" value="{{ vals.get(k, '') }}"></label>
+    {% endif %}
+  {% endfor %}
+  <div class="actions"><button class="btn">save</button></div>
+</form>
+{% endblock %}

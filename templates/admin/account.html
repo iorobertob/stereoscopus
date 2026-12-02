@@ -1,0 +1,13 @@
+{% extends 'admin/base.html' %}
+{% block title %}my account{% endblock %}
+{% block main %}
+<div class="head"><div class="k">// account</div><h1>My account</h1><p class="mute">{{ g.user.email }} · {{ g.user.role }}</p></div>
+<form method="post" class="form narrow">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>name<input type="text" name="name" value="{{ g.user.name }}"></label>
+  <h2 class="sub">// change password</h2>
+  <label>current password<input type="password" name="current_password" autocomplete="current-password"></label>
+  <label>new password<input type="password" name="new_password" minlength="8" autocomplete="new-password"></label>
+  <div class="actions"><button class="btn">save</button></div>
+</form>
+{% endblock %}

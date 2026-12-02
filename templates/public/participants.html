@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Participants — {{ setting('site_name','Stereoscopus') }} {{ ed.numeral }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div class="k">// {{ ed.year }} / participants</div>
+  <h1>Participants</h1>
+  <p class="mute">{{ people|length }} artists, researchers and performers</p>
+</div>
+<section class="grid">
+  <div class="k">// a–z</div>
+  <table class="list people-list">
+  {% for p in people %}
+    <tr>
+      <td><a href="{{ url_for('public.person', slug=p.slug) }}">{{ p.name }}</a></td>
+      <td class="cc-col">{% if p.country %}<span class="cc">{{ p.country }}</span>{% endif %}</td>
+      <td class="mute small">{% for it in p['items'] %}{% if it.src == 'work' %}<a href="{{ url_for('public.work', year=ed.year, slug=it.slug) }}">[{{ it.meta }}] {{ it.title }}</a>{% else %}<a href="{{ url_for('public.event', year=ed.year, slug=it.slug) }}">{{ it.meta }}: {{ it.title }}</a>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}</td>
+    </tr>
+  {% endfor %}
+  </table>
+</section>
+{% if team %}
+<section class="grid">
+  <div class="k">// team</div>
+  <table class="list">{% for t in team %}<tr><td><a href="{{ url_for('public.person', slug=t.slug) }}">{{ t.name }}</a></td><td class="mute">{{ t.role }}</td></tr>{% endfor %}</table>
+</section>
+{% endif %}
+{% endblock %}

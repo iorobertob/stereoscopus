@@ -1,0 +1,70 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/_editor.html' import editor %}
+{% block title %}{{ (row.title or row.name) if row else 'new ' ~ cfg.singular }}{% endblock %}
+{% block main %}
+<div class="head">
+  <div class="k">// <a href="{{ url_for('admin.entity_list', kind=kind) }}">{{ cfg.label|lower }}</a> / {{ 'edit' if row and row.id else 'new' }}</div>
+  <h1>{{ (row.title or row.name) if row and (row.title or row.name) else 'New ' ~ cfg.singular }}</h1>
+  {% if pub %}<a href="{{ pub }}" target="_blank" class="mute">view on site ↗</a>{% endif %}
+</div>
+
+<form method="post" class="form main-form">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% for name, label, ftype, help in cfg.fields %}
+    {% set val = row[name] if row and name in row.keys() else '' %}
+    {% if ftype == 'people' %}
+      <div class="field">
+        <span class="lbl">{{ label }}</span>
+        <div class="people-pick">
+          <input type="search" placeholder="filter…" class="pfilter">
+          <div class="plist">
+          {% for p in people|sort(attribute='name') %}
+            <label class="{{ 'sel' if p.id in selected }}"><input type="checkbox" name="people" value="{{ p.id }}" {{ 'checked' if p.id in selected }}> {{ p.name }} <span class="mute">{{ p.country }}</span></label>
+          {% endfor %}
+          </div>
+          <input type="text" name="new_people" placeholder="add new people, comma separated — profiles are created automatically">
+        </div>
+        {% if help %}<small>{{ help }}</small>{% endif %}
+      </div>
+    {% elif ftype == 'scope' %}
+      <label>{{ label }}
+        <select name="_scope">
+          <option value="edition" {{ 'selected' if not row or row.edition_id }}>this edition only</option>
+          <option value="site" {{ 'selected' if row and row.id and not row.edition_id }}>festival-wide (all editions)</option>
+        </select>
+        {% if help %}<small>{{ help }}</small>{% endif %}
+      </label>
+    {% elif ftype == 'check' %}
+      <label class="check"><input type="checkbox" name="{{ name }}" {{ 'checked' if (val or (not row or not row.id) ) }}> {{ label }}</label>
+    {% elif ftype.startswith('select:') %}
+      <label>{{ label }}<select name="{{ name }}">{% for o in ftype[7:].split(',') %}<option {{ 'selected' if o == val }}>{{ o }}</option>{% endfor %}</select></label>
+    {% elif ftype == 'md' %}
+      {{ editor(name, val, label, help, rows=14 if 'description' in name or 'body' in name or 'bio' in name else 8) }}
+    {% elif ftype == 'textarea' %}
+      {{ editor(name, val, label, help, mode='inline', rows=3) }}
+    {% elif ftype == 'private' %}
+      {{ editor(name, val, label, help, mode='notes', rows=4, private=True) }}
+    {% else %}
+      <label>{{ label }}<input type="{{ {'date':'date','time':'time','number':'number','url':'url'}.get(ftype, 'text') }}" name="{{ name }}" value="{{ val if val is not none else '' }}" {{ 'required' if name in ('title','name') }}>{% if help %}<small>{{ help }}</small>{% endif %}</label>
+    {% endif %}
+  {% endfor %}
+  <div class="actions"><button class="btn">save</button> <a href="{{ url_for('admin.entity_list', kind=kind) }}" class="mute">cancel</a></div>
+</form>
+
+{% if row and row.id %}
+  {% with target_type=cfg.target, target_id=row.id, cover_label={'works':'cover','events':'cover','people':'photo'}.get(kind, ''), cover_id=(row.photo_media_id if kind == 'people' else (row.cover_media_id if 'cover_media_id' in row.keys() else None)), plan_id=None %}{% include 'admin/_media_panel.html' %}{% endwith %}
+
+  {% if history %}
+  <section class="panel"><h2>// history</h2>
+    <table class="list">{% for h in history %}<tr><td class="code">{{ h.year }}</td><td>{{ h.t }}</td><td>{{ h.title }}</td></tr>{% endfor %}</table>
+  </section>
+  {% endif %}
+
+  <section class="panel danger">
+    <form method="post" action="{{ url_for('admin.entity_delete', kind=kind, oid=row.id) }}" onsubmit="return confirm('Delete this {{ cfg.singular }}? This cannot be undone.')">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn ghost">delete {{ cfg.singular }}</button>
+    </form>
+  </section>
+{% endif %}
+{% endblock %}

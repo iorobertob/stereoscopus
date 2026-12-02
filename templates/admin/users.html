@@ -1,0 +1,16 @@
+{% extends 'admin/base.html' %}
+{% block title %}users{% endblock %}
+{% block main %}
+<div class="head">
+  <div class="k">// users</div>
+  <h1>Users</h1>
+  <a class="btn" href="{{ url_for('admin.user_edit') }}">+ new user</a>
+  <p class="mute small"><b>admin</b> — everything, including users, editions, settings and backups. <b>editor</b> — edits content (works, program, people, pages, media) of any edition.</p>
+</div>
+<table class="list admin-list">
+  <thead><tr><th>email</th><th>name</th><th>role</th><th>status</th><th>last login</th></tr></thead>
+  {% for u in users %}
+  <tr class="{{ 'unpub' if not u.active }}"><td><a href="{{ url_for('admin.user_edit', uid=u.id) }}">{{ u.email }}</a></td><td>{{ u.name }}</td><td><span class="tag {{ 'on' if u.role=='admin' }}">{{ u.role }}</span></td><td>{{ 'active' if u.active else 'disabled' }}</td><td class="mute">{{ u.last_login or '—' }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'admin/base.html' %}
+{% block title %}media{% endblock %}
+{% block main %}
+<div class="head">
+  <div class="k">// {{ 'documentation' if phase == 'documentation' else 'media library' }}{% if scope == 'edition' %} / {{ aed.year }}{% endif %}</div>
+  <h1>{{ 'Documentation' if phase == 'documentation' else 'Media & assets' }}</h1>
+  <p class="mute small">{% if phase == 'documentation' %}Post-facto photographs, recordings and videos of the exhibition. Attach each item to a work or event so it appears on that page and is grouped on the public documentation page.{% else %}All files of the edition: images, plans, texts, press, logos, proposals. Private files are only visible when logged in.{% endif %}</p>
+</div>
+
+<form method="post" enctype="multipart/form-data" action="{{ url_for('admin.media_upload') }}" class="form panel">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <h2>// upload</h2>
+  <div class="row3">
+    <label>files<input type="file" name="files" multiple class="drop"></label>
+    <label>type<select name="phase"><option value="asset" {{ 'selected' if phase != 'documentation' }}>asset</option><option value="documentation" {{ 'selected' if phase == 'documentation' }}>documentation</option></select></label>
+    <label>belongs to<select name="scope"><option value="edition">edition {{ aed.year if aed }}</option><option value="common">festival-wide (logos, general)</option></select></label>
+  </div>
+  <div class="row3">
+    <label>credit / photographer<input type="text" name="credit"></label>
+    <label>tags<input type="text" name="tags" placeholder="e.g. logo, press, plan"></label>
+    <label class="check"><input type="checkbox" name="public" checked> public</label>
+  </div>
+  <div class="row3">
+    <label>or external link<input type="url" name="url" placeholder="https://vimeo.com/…"></label>
+    <label>link title<input type="text" name="url_title"></label>
+    <span></span>
+  </div>
+  <button class="btn">upload →</button>
+</form>
+
+<form method="get" class="filters">
+  <input type="hidden" name="phase" value="{{ phase }}">
+  <select name="scope" onchange="this.form.submit()"><option value="edition" {{ 'selected' if scope=='edition' }}>this edition</option><option value="all" {{ 'selected' if scope=='all' }}>all editions</option></select>
+  <select name="kind" onchange="this.form.submit()"><option value="">all kinds</option>{% for k in ['image','video','audio','document','link','other'] %}<option {{ 'selected' if kind==k }}>{{ k }}</option>{% endfor %}</select>
+  <select onchange="this.form.phase.value=this.value; this.form.submit()"><option value="">assets + documentation</option><option value="asset" {{ 'selected' if phase=='asset' }}>assets</option><option value="documentation" {{ 'selected' if phase=='documentation' }}>documentation</option></select>
+  <input type="search" name="q" value="{{ qtext }}" placeholder="search…">
+  <span class="mute small">{{ items|length }} items · {{ total }}</span>
+</form>
+
+<div class="mgrid big">
+{% for m in items %}
+  <a href="{{ url_for('admin.media_edit', mid=m.id) }}" class="{{ 'priv' if not m.public }}">
+    {% if m.kind == 'image' %}<img src="{{ media_url(m, 400) }}" alt="" loading="lazy">{% else %}<span class="kindbox">{{ m.kind }}<br>{{ (m.original_name.rsplit('.',1)[-1] if '.' in m.original_name else '')|lower }}</span>{% endif %}
+    <span class="small">#{{ m.id }} {{ (m.title or m.original_name or m.external_url)[:34] }}</span>
+    <span class="tiny mute">{{ m.phase }}{{ ' · private' if not m.public }}{{ ' · ' ~ (links.get(m.id)|length) ~ ' link(s)' if links.get(m.id) else ' · unattached' }}</span>
+  </a>
+{% else %}
+  <p class="mute">No media.</p>
+{% endfor %}
+</div>
+{% endblock %}

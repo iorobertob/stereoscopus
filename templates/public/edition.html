@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import people_links %}
+{% block title %}{{ setting('site_name','Stereoscopus') }} {{ ed.numeral }} — {{ ed.year }}{% endblock %}
+{% block description %}{{ ed.theme or ed.subtitle }}{% endblock %}
+{% block bodyclass %}home{% endblock %}
+{% block main %}
+{% set hero = get_media(ed.hero_media_id) %}
+{% if hero %}
+<section class="hero">
+  <img src="{{ media_url(hero, 1600) }}" srcset="{{ media_srcset(hero) }}" sizes="(min-width:901px) 100vw, 130vw" alt="{{ hero.caption|md_inline|striptags or hero.title }}" id="hero-img" crossorigin="anonymous">
+</section>
+{% endif %}
+
+<section class="intro grid">
+  <div class="col-title">
+    <h1 class="big">{{ setting('site_name','Stereoscopus') }}<br><span class="numeral">{{ ed.numeral }}</span></h1>
+    <p class="lede">{% if ed.subtitle %}{{ ed.subtitle }}<br>{% endif %}<span class="mute">{{ ed.dates_label }}{% if ed.dates_label and ed.venue %} · {% endif %}{{ ed.venue }}{% if ed.city %}, {{ ed.city }}{% endif %}</span></p>
+  </div>
+  {% if hero %}<button class="sonify" id="sonify" data-src="{{ media_url(hero, 800) }}" title="Play this image as sound">▶ listen to the image</button>{% endif %}
+</section>
+
+{% if ed.intro_md %}
+<section class="grid text-block">
+  <div class="k">// about</div>
+  <div class="prose">{{ ed.intro_md|md }}</div>
+</section>
+{% endif %}
+
+{% if ed.credits_md or partners %}
+<section class="grid">
+  <div class="k">// credits</div>
+  <div>
+    {% if ed.credits_md %}<div class="prose small">{{ ed.credits_md|md }}</div>{% endif %}
+    {% for role, label in [('partner', 'partners'), ('funder', 'financed by')] %}
+      {% set group = partners|selectattr('role', 'equalto', role)|list %}
+      {% if group %}
+      <div class="partners">
+        <div class="k">{{ label }}</div>
+        <ul>
+        {% for p in group %}
+          {% set logo = get_media(p.logo_media_id) %}
+          {% set show = logo and (logo.public or user) %}
+          <li>{% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener">{% endif %}{% if show %}<img src="{{ media_url(logo, 400) }}" alt="{{ p.name or logo.title }}">{% else %}{{ p.name }}{% endif %}{% if p.url %}</a>{% endif %}</li>
+        {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/sonify.js') }}"></script>{% endblock %}

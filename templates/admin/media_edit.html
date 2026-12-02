@@ -1,0 +1,49 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/_editor.html' import editor %}
+{% block title %}media #{{ m.id }}{% endblock %}
+{% block main %}
+<div class="head">
+  <div class="k">// <a href="{{ url_for('admin.media_library') }}">media</a> / #{{ m.id }}</div>
+  <h1>{{ m.title or m.original_name or m.external_url }}</h1>
+  <p class="mute small">{{ m.kind }} · {{ m.mime }} · {{ m.size|size }}{% if m.width %} · {{ m.width }}×{{ m.height }}px{% endif %} · uploaded {{ m.created_at }} · embed in any text with <code class="copy">[[media:{{ m.id }}]]</code></p>
+</div>
+<div class="two">
+  <div class="preview">
+    {% from '_macros.html' import fig %}{{ fig(m) }}
+    {% if m.kind != 'link' %}<p><a href="{{ media_url(m) }}?dl=1">download original ↓</a></p>{% endif %}
+  </div>
+  <form method="post" enctype="multipart/form-data" class="form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.path }}">
+    <label>title<input type="text" name="title" value="{{ m.title }}"></label>
+    {{ editor('caption', m.caption, 'caption', mode='inline', rows=3) }}
+    <label>credit / photographer<input type="text" name="credit" value="{{ m.credit }}"></label>
+    <label>tags<input type="text" name="tags" value="{{ m.tags }}" placeholder="logo, press, plan…"><small>Only for finding files in the library.</small></label>
+    {% if m.kind == 'link' %}<label>url<input type="url" name="external_url" value="{{ m.external_url }}"></label>{% endif %}
+    <div class="row3">
+      <label>type<select name="phase"><option value="asset" {{ 'selected' if m.phase=='asset' }}>asset</option><option value="documentation" {{ 'selected' if m.phase=='documentation' }}>documentation</option></select></label>
+      <label>edition<select name="edition_id"><option value="">festival-wide</option>{% for e in editions %}<option value="{{ e.id }}" {{ 'selected' if e.id == m.edition_id }}>{{ e.year }}</option>{% endfor %}</select></label>
+      <label class="check"><input type="checkbox" name="public" {{ 'checked' if m.public }}> public</label>
+    </div>
+    <div class="field"><span class="lbl">attached to</span>
+      <ul class="plain">{% for l, label in links %}<li>{{ l.target_type }}: {{ label }}
+        <button class="mini" formnovalidate formaction="{{ url_for('admin.link_action', target_type=l.target_type, target_id=l.target_id, mid=m.id, action='unlink') }}">detach</button></li>
+      {% else %}<li class="mute">not attached to anything</li>{% endfor %}</ul>
+    </div>
+    <div class="row3">
+      <label>attach to<select name="link_target" id="lt">
+        <option value="">—</option>{% for t in targets %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></label>
+      <label>record<select name="link_id" id="lid"><option value="">—</option>
+        {% for t, rows in targets.items() %}{% for r in rows %}<option value="{{ r.id }}" data-t="{{ t }}" hidden>{{ r.label }}</option>{% endfor %}{% endfor %}
+      </select></label>
+      <span></span>
+    </div>
+    {% if m.kind != 'link' %}<label>replace file (same kind)<input type="file" name="replace"></label>{% endif %}
+    <div class="actions"><button class="btn">save</button></div>
+  </form>
+</div>
+<section class="panel danger">
+  <form method="post" action="{{ url_for('admin.media_delete', mid=m.id) }}" onsubmit="return confirm('Delete this file permanently?')">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn ghost">delete file</button>
+  </form>
+</section>
+{% endblock %}
